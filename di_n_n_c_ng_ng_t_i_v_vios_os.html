@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diễn đàn VIOS — Cộng đồng Hệ điều hành x86-64 Độc lập</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Consolas', 'monospace'],
+                    },
+                    colors: {
+                        forum: {
+                            bg: '#f2f4f7',
+                            surface: '#ffffff',
+                            border: '#d0d7de',
+                            header: '#1b2430',
+                            subhdr: '#283546',
+                            accent: '#0969da',
+                            accentHover: '#0550ae',
+                            rowAlt: '#f8fafc',
+                            muted: '#57606a',
+                            text: '#1f2328'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f2f4f7;
+            color: #1f2328;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        /* Thanh cuộn gọn gàng kiểu kỹ thuật */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e9ecef;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #adb5bd;
+            border-radius: 2px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6c757d;
+        }
+        .forum-table th {
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .code-block {
+            font-family: 'JetBrains Mono', Consolas, monospace;
+            background-color: #f6f8fa;
+            border: 1px solid #d0d7de;
+            border-radius: 3px;
+            padding: 10px 12px;
+            font-size: 13px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Thông báo dạng Toast góc trên phải (thay thế alert) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <!-- HEADER DIỄN ĐÀN -->
+    <header class="bg-forum-header text-white border-b border-gray-800">
+        <div class="max-w-6xl mx-auto px-3 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <a href="#" onclick="switchTab('forum'); resetCategoryView(); return false;" class="font-mono text-xl font-bold tracking-tight text-white hover:text-blue-300 transition-colors">
+                        VIOS<span class="text-blue-400">_OS</span>
+                    </a>
+                    <span class="text-xs font-mono bg-gray-800 text-gray-300 border border-gray-700 px-1.5 py-0.5 rounded-sm">x86_64</span>
+                </div>
+                <p class="text-xs text-gray-300 mt-0.5">Hệ điều hành x86-64 độc lập — Kernel, Shell &amp; Công cụ hệ thống</p>
+            </div>
+
+            <!-- Tìm kiếm nhanh & Đăng bài -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="relative flex-1 sm:flex-initial">
+                    <input type="text" id="global-search" onkeyup="handleSearch(this.value)" placeholder="Tìm chủ đề, lỗi boot, lệnh..." 
+                        class="w-full sm:w-56 bg-gray-900 text-gray-100 placeholder-gray-400 text-xs px-2.5 py-1.5 border border-gray-700 rounded-sm focus:outline-none focus:border-blue-400">
+                </div>
+                <button onclick="openNewTopicModal()" 
+                    class="bg-forum-accent hover:bg-forum-accentHover text-white text-xs font-medium px-3 py-1.5 rounded-sm border border-blue-500 transition-colors cursor-pointer whitespace-nowrap">
+                    + Đăng bài mới
+                </button>
+            </div>
+        </div>
+
+        <!-- THANH ĐIỀU HƯỚNG TABS -->
+        <nav class="bg-forum-subhdr border-t border-gray-700">
+            <div class="max-w-6xl mx-auto px-3 sm:px-5 flex items-center justify-between overflow-x-auto">
+                <ul class="flex items-center space-x-1 text-xs sm:text-sm font-medium whitespace-nowrap">
+                    <li>
+                        <button id="tab-btn-forum" onclick="switchTab('forum')" class="nav-tab px-3.5 py-2.5 border-b-2 border-blue-400 text-white bg-gray-800/60">
+                            Diễn đàn
+                        </button>
+                    </li>
+                    <li>
+                        <button id="tab-btn-downloads" onclick="switchTab('downloads')" class="nav-tab px-3.5 py-2.5 border-b-2 border-transparent text-gray-300 hover:text-white hover:bg-gray-800/40">
+                            Tải về (Releases)
+                        </button>
+                    </li>
+                    <li>
+                        <button id="tab-btn-wiki" onclick="switchTab('wiki')" class="nav-tab px-3.5 py-2.5 border-b-2 border-transparent text-gray-300 hover:text-white hover:bg-gray-800/40">
+                            Tài liệu / Wiki
+                        </button>
+                    </li>
+                    <li>
+                        <button id="tab-btn-members" onclick="switchTab('members')" class="nav-tab px-3.5 py-2.5 border-b-2 border-transparent text-gray-300 hover:text-white hover:bg-gray-800/40">
+                            Thành viên
+                        </button>
+                    </li>
+                </ul>
+                <div class="hidden md:flex items-center gap-3 text-xs text-gray-300 font-mono">
+                    <span id="latest-build-badge">Bản mới nhất: v0.2.1-beta</span>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-4">
+
+        <!-- THANH BREADCRUMB & TRẠNG THÁI NHANH -->
+        <div class="bg-white border border-forum-border rounded-sm px-3 py-2 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-forum-muted">
+            <div id="breadcrumb" class="flex items-center flex-wrap gap-1.5 font-medium">
+                <a href="#" onclick="switchTab('forum'); resetCategoryView(); return false;" class="text-forum-accent hover:underline">Trang chủ VIOS</a>
+                <span>/</span>
+                <span class="text-forum-text">Danh sách chuyên mục</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span>Phiên bản hiện tại: <strong class="font-mono text-forum-text" id="top-current-ver">v0.2.1-beta</strong></span>
+                <button onclick="switchTab('downloads')" class="text-forum-accent hover:underline font-medium">Tải ISO ngay &raquo;</button>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: DIỄN ĐÀN (FORUM)                                   -->
+        <!-- ========================================================= -->
+        <section id="view-forum" class="space-y-4">
+            
+            <!-- Khu vực hiển thị kết quả tìm kiếm (ẩn mặc định) -->
+            <div id="search-results-box" class="hidden bg-white border border-forum-border rounded-sm overflow-hidden">
+                <div class="bg-gray-100 border-b border-forum-border px-3.5 py-2 flex items-center justify-between">
+                    <h2 class="font-semibold text-xs uppercase tracking-wider text-gray-700">Kết quả tìm kiếm bài viết</h2>
+                    <button onclick="clearSearch()" class="text-xs text-forum-accent hover:underline">Đóng tìm kiếm</button>
+                </div>
+                <div id="search-results-list" class="divide-y divide-forum-border"></div>
+            </div>
+
+            <!-- MÀN HÌNH 1A: DANH SÁCH CHUYÊN MỤC (MẶC ĐỊNH) -->
+            <div id="forum-categories-view" class="space-y-4">
+                <!-- Bảng chuyên mục chính -->
+                <div class="bg-white border border-forum-border rounded-sm overflow-hidden">
+                    <div class="bg-forum-subhdr text-white px-3.5 py-2 flex items-center justify-between">
+                        <span class="font-semibold text-xs uppercase tracking-wider">Khu vực Thảo luận &amp; Phát triển VIOS</span>
+                        <span class="text-xs text-gray-300 hidden sm:inline">Thảo luận kỹ thuật, báo lỗi và chia sẻ bản dựng</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse forum-table">
+                            <thead>
+                                <tr class="bg-gray-100 border-b border-forum-border text-gray-600">
+                                    <th class="py-2 px-3.5 w-1/2">Chuyên mục</th>
+                                    <th class="py-2 px-3 text-center w-20 hidden sm:table-cell">Chủ đề</th>
+                                    <th class="py-2 px-3 text-center w-20 hidden sm:table-cell">Bài viết</th>
+                                    <th class="py-2 px-3.5 w-64">Bài viết mới nhất</th>
+                                </tr>
+                            </thead>
+                            <tbody id="categories-tbody" class="divide-y divide-forum-border">
+                                <!-- Render bằng JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Bảng Chủ đề mới cập nhật gần đây -->
+                <div class="bg-white border border-forum-border rounded-sm overflow-hidden">
+                    <div class="bg-gray-100 border-b border-forum-border px-3.5 py-2 flex items-center justify-between">
+                        <span class="font-semibold text-xs uppercase tracking-wider text-gray-700">Chủ đề hoạt động gần đây</span>
+                        <span class="text-xs text-forum-muted">Nhấn vào tiêu đề để đọc và bình luận</span>
+                    </div>
+                    <div id="recent-topics-list" class="divide-y divide-forum-border">
+                        <!-- Render bằng JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- MÀN HÌNH 1B: DANH SÁCH CHỦ ĐỀ TRONG 1 CHUYÊN MỤC -->
+            <div id="forum-topic-list-view" class="hidden space-y-3">
+                <div class="bg-white border border-forum-border rounded-sm p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 id="cat-view-title" class="text-base font-bold text-forum-text">Tên chuyên mục</h2>
+                        <p id="cat-view-desc" class="text-xs text-forum-muted mt-0.5">Mô tả chuyên mục</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="resetCategoryView()" class="px-2.5 py-1.5 text-xs border border-forum-border bg-gray-50 hover:bg-gray-100 rounded-sm">
+                            &laquo; Quay lại chuyên mục
+                        </button>
+                        <button onclick="openNewTopicModal(currentCategoryId)" class="px-3 py-1.5 text-xs bg-forum-accent hover:bg-forum-accentHover text-white font-medium rounded-sm">
+                            + Tạo chủ đề mới
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-forum-border rounded-sm overflow-hidden">
+                    <table class="w-full text-left border-collapse forum-table">
+                        <thead>
+                            <tr class="bg-gray-100 border-b border-forum-border text-gray-600">
+                                <th class="py-2 px-3.5">Tiêu đề chủ đề</th>
+                                <th class="py-2 px-3 text-center w-24 hidden sm:table-cell">Trả lời</th>
+                                <th class="py-2 px-3.5 w-48 hidden md:table-cell">Tác giả / Thời gian</th>
+                            </tr>
+                        </thead>
+                        <tbody id="category-topics-tbody" class="divide-y divide-forum-border">
+                            <!-- Render bằng JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- MÀN HÌNH 1C: CHI TIẾT BÀI VIẾT & BÌNH LUẬN -->
+            <div id="forum-thread-view" class="hidden space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <button id="back-to-cat-btn" onclick="backFromThread()" class="px-2.5 py-1.5 text-xs border border-forum-border bg-white hover:bg-gray-50 rounded-sm font-medium">
+                        &laquo; Quay lại danh sách
+                    </button>
+                    <span id="thread-meta-badge" class="text-xs font-mono text-forum-muted">ID: #101</span>
+                </div>
+
+                <!-- Khung bài viết gốc -->
+                <div class="bg-white border border-forum-border rounded-sm overflow-hidden">
+                    <div class="bg-forum-subhdr text-white px-3.5 py-2.5">
+                        <div class="flex items-center gap-2">
+                            <span id="thread-tag" class="text-[11px] font-mono bg-blue-900/80 border border-blue-700 text-blue-200 px-1.5 py-0.5 rounded-sm">Thảo luận</span>
+                            <h1 id="thread-title" class="font-bold text-sm sm:text-base">Tiêu đề bài viết</h1>
+                        </div>
+                    </div>
+                    <div id="thread-posts-container" class="divide-y divide-forum-border">
+                        <!-- Bài viết gốc + các bình luận sẽ render ở đây -->
+                    </div>
+                </div>
+
+                <!-- Form trả lời nhanh -->
+                <div class="bg-white border border-forum-border rounded-sm p-3.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">Gửi trả lời vào chủ đề này</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-2.5">
+                        <div>
+                            <label class="block text-xs text-forum-muted mb-1">Tên hiển thị của bạn</label>
+                            <input type="text" id="reply-author" placeholder="vd: dev_hanoi hoặc tên bạn" value="Thành viên VIOS"
+                                class="w-full px-2.5 py-1.5 text-xs border border-forum-border rounded-sm focus:outline-none focus:border-forum-accent">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs text-forum-muted mb-1">Vai trò / Phiên bản đang dùng (tùy chọn)</label>
+                            <input type="text" id="reply-env" placeholder="vd: QEMU 8.2 / VIOS v0.2.1-beta"
+                                class="w-full px-2.5 py-1.5 text-xs border border-forum-border rounded-sm focus:outline-none focus:border-forum-accent">
+                        </div>
+                    </div>
+                    <div class="mb-2.5">
+                        <label class="block text-xs text-forum-muted mb-1">Nội dung bình luận (Hỗ trợ dán log lỗi hoặc lệnh)</label>
+                        <textarea id="reply-content" rows="4" placeholder="Nhập nội dung phản hồi của bạn..."
+                            class="w-full px-2.5 py-1.5 text-xs font-sans border border-forum-border rounded-sm focus:outline-none focus:border-forum-accent"></textarea>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] text-forum-muted">Bình luận được lưu trực tiếp trên trình duyệt của bạn.</span>
+                        <button onclick="submitReply()" class="bg-forum-accent hover:bg-forum-accentHover text-white text-xs font-medium px-4 py-1.5 rounded-sm">
+                            Gửi trả lời
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: TẢI VỀ (RELEASES & QUẢN LÝ LINK TẢI)               -->
+        <!-- ========================================================= -->
+        <section id="view-downloads" class="hidden space-y-4">
+            
+            <!-- Giới thiệu trang tải & Nút bật/tắt quản lý link -->
+            <div class="bg-white border border-forum-border rounded-sm p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-forum-text">Kho tải về Hệ điều hành VIOS (ISO / Raw Disk Image)</h2>
+                    <p class="text-xs text-forum-muted mt-0.5">
+                        Kiến trúc hỗ trợ: <span class="font-mono text-forum-text">x86_64 (UEFI &amp; Legacy BIOS)</span>. Khuyên dùng kiểm tra mã SHA256 trước khi ghi ra USB hoặc chạy máy ảo.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="toggle-link-editor-btn" onclick="toggleLinkEditorMode()" 
+                        class="px-3 py-1.5 text-xs font-medium border border-forum-border bg-gray-100 hover:bg-gray-200 text-forum-text rounded-sm flex items-center gap-1.5">
+                        <span>⚙ Quản lý / Nhập link tải</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- KHU VỰC NHẬP LINK TẢI DÀNH CHO TÁC GIẢ / ADMIN (LUÔN HIỂN THỊ RÕ RÀNG HOẶC THU GỌN) -->
+            <div id="download-admin-panel" class="bg-amber-50/70 border border-amber-300 rounded-sm p-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-amber-200">
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-amber-900">Bảng cập nhật link tải trực tiếp (Dành cho tác giả VIOS)</h3>
+                        <p class="text-xs text-amber-800 mt-0.5">Dán link Google Drive, GitHub Releases, Mega, MediaFire... vào các ô bên dưới để cập nhật nút tải xuống ngay lập tức.</p>
+                    </div>
+                    <button onclick="resetDefaultReleases()" class="text-[11px] text-amber-800 underline hover:text-amber-950">
+                        Khôi phục danh sách mẫu
+                    </button>
+                </div>
+
+                <!-- Form thêm bản phát hành mới / cập nhật link -->
+                <form onsubmit="addOrUpdateRelease(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-gray-700 mb-1">Tên phiên bản *</label>
+                        <input type="text" id="rel-version" required placeholder="vd: VIOS v0.3.0-rc1"
+                            class="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-gray-300 rounded-sm focus:outline-none focus:border-forum-accent">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-semibold text-gray-700 mb-1">Link tải trực tiếp (URL) *</label>
+                        <input type="url" id="rel-url" required placeholder="https://drive.google.com/file/d/... hoặc https://github.com/..."
+                            class="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-gray-300 rounded-sm focus:outline-none focus:border-forum-accent">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-gray-700 mb-1">Dung lượng &amp; Định dạng</label>
+                        <input type="text" id="rel-size" placeholder="vd: 18.4 MB (.iso)"
+                            class="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-gray-300 rounded-sm focus:outline-none focus:border-forum-accent">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-semibold text-gray-700 mb-1">Mã kiểm tra SHA256 (tùy chọn)</label>
+                        <input type="text" id="rel-sha" placeholder="vd: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                            class="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-gray-300 rounded-sm focus:outline-none focus:border-forum-accent">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-semibold text-gray-700 mb-1">Ghi chú thay đổi (Changelog ngắn)</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="rel-notes" placeholder="vd: Sửa lỗi page fault, thêm driver bàn phím PS/2, shell v2"
+                                class="flex-1 px-2.5 py-1.5 text-xs bg-white border border-gray-300 rounded-sm focus:outline-none focus:border-forum-accent">
+                            <button type="submit" class="bg-forum-header hover:bg-gray-800 text-white text-xs font-medium px-3.5 py-1.5 rounded-sm whitespace-nowrap cursor-pointer">
+                                + Thêm bản tải
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- DANH SÁCH CÁC BẢN PHÁT HÀNH (CÓ Ô SỬA LINK TRỰC TIẾP TẠI TỪNG DÒNG) -->
+            <div class="bg-white border border-forum-border rounded-sm overflow-hidden">
+                <div class="bg-forum-subhdr text-white px-3.5 py-2 flex items-center justify-between">
+                    <span class="font-semibold text-xs uppercase tracking-wider">Danh sách các bản dựng (Builds &amp; Releases)</span>
+                    <span class="text-xs text-gray-300">Có thể sửa nhanh URL tải ở ô bên cạnh mỗi bản</span>
+                </div>
+
+                <div id="releases-list-container" class="divide-y divide-forum-border">
+                    <!-- Render danh sách release bằng JS -->
+                </div>
+            </div>
+
+            <!-- Hướng dẫn chạy thử nhanh sau khi tải -->
+            <div class="bg-white border border-forum-border rounded-sm p-3.5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">Chạy thử nhanh trên QEMU sau khi tải file ISO</h3>
+                <div class="code-block text-gray-800">
+                    $ qemu-system-x86_64 -cdrom vios-v0.2.1-beta.iso -m 512M -serial stdio
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: TÀI LIỆU / WIKI                                    -->
+        <!-- ========================================================= -->
+        <section id="view-wiki" class="hidden">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <!-- Mục lục Wiki -->
+                <div class="bg-white border border-forum-border rounded-sm p-3 h-fit">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-gray-700 pb-2 mb-2 border-b border-forum-border">Mục lục Tài liệu</h3>
+                    <ul class="space-y-1.5 text-xs">
+                        <li><a href="#wiki-intro" class="text-forum-accent hover:underline font-medium">1. Tổng quan kiến trúc VIOS</a></li>
+                        <li><a href="#wiki-boot" class="text-forum-accent hover:underline font-medium">2. Tạo USB Boot (dd / Ventoy)</a></li>
+                        <li><a href="#wiki-qemu" class="text-forum-accent hover:underline font-medium">3. Chạy trên máy ảo QEMU / VBox</a></li>
+                        <li><a href="#wiki-tree" class="text-forum-accent hover:underline font-medium">4. Cấu trúc cây thư mục hệ thống</a></li>
+                        <li><a href="#wiki-shell" class="text-forum-accent hover:underline font-medium">5. Các lệnh cơ bản trong vsh</a></li>
+                    </ul>
+                </div>
+
+                <!-- Nội dung Wiki -->
+                <div class="md:col-span-3 bg-white border border-forum-border rounded-sm p-4 space-y-5">
+                    <div id="wiki-intro" class="border-b border-forum-border pb-4">
+                        <h2 class="text-base font-bold text-forum-text mb-1.5">1. Tổng quan kiến trúc VIOS</h2>
+                        <p class="text-xs text-gray-700 leading-relaxed">
+                            <strong>VIOS</strong> là một hệ điều hành hobby/độc lập viết từ đầu cho kiến trúc <code class="font-mono bg-gray-100 px-1">x86_64</code> bằng ngôn ngữ C và Assembly (NASM). 
+                            Hệ thống sử dụng chuẩn khởi động Limine Bootloader, hỗ trợ phân trang 4 cấp (4-level paging), quản lý bộ nhớ vật lý (PMM), cấp phát heap nhân, hệ thống tệp ảo (VFS) cùng trình thông dịch dòng lệnh tích hợp <code class="font-mono bg-gray-100 px-1">vsh</code>.
+                        </p>
+                    </div>
+
+                    <div id="wiki-boot" class="border-b border-forum-border pb-4">
+                        <h2 class="text-base font-bold text-forum-text mb-1.5">2. Ghi file ISO ra USB để chạy máy thật</h2>
+                        <p class="text-xs text-gray-700 mb-2">Trên Linux/macOS, dùng lệnh <code class="font-mono bg-gray-100 px-1">dd</code> (kiểm tra kỹ tên thiết bị USB bằng <code class="font-mono bg-gray-100 px-1">lsblk</code> trước khi chạy):</p>
+                        <div class="code-block mb-2">
+                            # Thay /dev/sdX bằng ổ USB của bạn (cẩn thận mất dữ liệu)<br>
+                            $ sudo dd if=vios-v0.2.1-beta.iso of=/dev/sdX bs=4M status=progress oflag=sync
+                        </div>
+                        <p class="text-xs text-gray-600">Trên Windows: Có thể dùng Rufus (chế độ DD Image) hoặc chép trực tiếp file <code class="font-mono">.iso</code> vào USB đã cài sẵn Ventoy.</p>
+                    </div>
+
+                    <div id="wiki-qemu" class="border-b border-forum-border pb-4">
+                        <h2 class="text-base font-bold text-forum-text mb-1.5">3. Tham số chạy thử nghiệm trên QEMU</h2>
+                        <p class="text-xs text-gray-700 mb-2">Để xem log debug từ cổng nối tiếp (COM1) của kernel khi phát triển:</p>
+                        <div class="code-block">
+                            $ qemu-system-x86_64 -cdrom vios-v0.2.1-beta.iso -m 512M -smp 2 -serial stdio -no-reboot
+                        </div>
+                    </div>
+
+                    <div id="wiki-tree" class="border-b border-forum-border pb-4">
+                        <h2 class="text-base font-bold text-forum-text mb-1.5">4. Cấu trúc thư mục hệ thống gốc (Initrd / RootFS)</h2>
+                        <div class="code-block text-xs leading-relaxed">
+/<br>
+├── boot/          # Ảnh kernel (vios.elf) và cấu hình bootloader<br>
+├── bin/           # Các tiện ích dòng lệnh cơ bản (ls, cat, meminfo, clear, reboot)<br>
+├── dev/           # Thiết bị ảo (tty0, serial0, null, zero)<br>
+├── etc/           # Tệp cấu hình hệ thống (hostname, motd)<br>
+└── tmp/           # Thư mục tạm trên RAMFS
+                        </div>
+                    </div>
+
+                    <div id="wiki-shell">
+                        <h2 class="text-base font-bold text-forum-text mb-1.5">5. Các lệnh cơ bản trong VIOS Shell (vsh)</h2>
+                        <table class="w-full text-left border border-forum-border text-xs">
+                            <thead class="bg-gray-100 border-b border-forum-border">
+                                <tr>
+                                    <th class="py-1.5 px-2.5 font-mono w-36">Lệnh</th>
+                                    <th class="py-1.5 px-2.5">Chức năng</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-forum-border">
+                                <tr><td class="py-1.5 px-2.5 font-mono text-forum-accent">uname -a</td><td class="py-1.5 px-2.5">Hiển thị phiên bản kernel VIOS và kiến trúc CPU</td></tr>
+                                <tr><td class="py-1.5 px-2.5 font-mono text-forum-accent">meminfo</td><td class="py-1.5 px-2.5">Kiểm tra dung lượng RAM trống / đã cấp phát (PMM &amp; Heap)</td></tr>
+                                <tr><td class="py-1.5 px-2.5 font-mono text-forum-accent">lspci</td><td class="py-1.5 px-2.5">Liệt kê các thiết bị trên bus PCI</td></tr>
+                                <tr><td class="py-1.5 px-2.5 font-mono text-forum-accent">dmesg</td><td class="py-1.5 px-2.5">In nhật ký khởi động của nhân hệ điều hành</td></tr>
+                                <tr><td class="py-1.5 px-2.5 font-mono text-forum-accent">reboot / poweroff</td><td class="py-1.5 px-2.5">Khởi động lại hoặc tắt máy qua ACPI</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: THÀNH VIÊN (MEMBERS)                               -->
+        <!-- ========================================================= -->
+        <section id="view-members" class="hidden">
+            <div class="bg-white border border-forum-border rounded-sm overflow-hidden">
+                <div class="bg-forum-subhdr text-white px-3.5 py-2 flex items-center justify-between">
+                    <span class="font-semibold text-xs uppercase tracking-wider">Danh sách Thành viên &amp; Nhóm phát triển</span>
+                    <span class="text-xs text-gray-300">Tổng số: 6 thành viên tích cực</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse forum-table">
+                        <thead>
+                            <tr class="bg-gray-100 border-b border-forum-border text-gray-600">
+                                <th class="py-2 px-3.5">Tên thành viên</th>
+                                <th class="py-2 px-3">Nhóm / Vai trò</th>
+                                <th class="py-2 px-3">Chuyên môn</th>
+                                <th class="py-2 px-3 text-center">Bài viết</th>
+                                <th class="py-2 px-3.5">Ngày tham gia</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-forum-border text-xs">
+                            <tr class="hover:bg-gray-50">
+                                <td class="py-2.5 px-3.5 font-semibold text-forum-accent">admin_vios</td>
+                                <td class="py-2.5 px-3"><span class="bg-red-100 text-red-800 border border-red-200 px-1.5 py-0.5 rounded-sm font-mono text-[11px]">Core Dev / Admin</span></td>
+                                <td class="py-2.5 px-3 text-gray-600">Kernel Architecture, Memory Manager, VFS</td>
+                                <td class="py-2.5 px-3 text-center font-mono">48</td>
+                                <td class="py-2.5 px-3.5 text-forum-muted">01/2025</td>
+                            </tr>
+                            <tr class="hover:bg-gray-50">
+                                <td class="py-2.5 px-3.5 font-semibold text-forum-text">minh_kernel</td>
+                                <td class="py-2.5 px-3"><span class="bg-blue-100 text-blue-800 border border-blue-200 px-1.5 py-0.5 rounded-sm font-mono text-[11px]">Maintainer</span></td>
+                                <td class="py-2.5 px-3 text-gray-600">ACPI, APIC Timer, Trình điều khiển bàn phím/chuột</td>
+                                <td class="py-2.5 px-3 text-center font-mono">31</td>
+                                <td class="py-2.5 px-3.5 text-forum-muted">02/2025</td>
+                            </tr>
+                            <tr class="hover:bg-gray-50">
+                                <td class="py-2.5 px-3.5 font-semibold text-forum-text">tuan_asm</td>
+                                <td class="py-2.5 px-3"><span class="bg-green-100 text-green-800 border border-green-200 px-1.5 py-0.5 rounded-sm font-mono text-[11px]">Contributor</span></td>
+                                <td class="py-2.5 px-3 text-gray-600">x86_64 Assembly, GDT/IDT, Context Switch</td>
+                                <td class="py-2.5 px-3 text-center font-mono">19</td>
+                                <td class="py-2.5 px-3.5 text-forum-muted">03/2025</td>
+                            </tr>
+                            <tr class="hover:bg-gray-50">
+                                <td class="py-2.5 px-3.5 font-semibold text-forum-text">nam_qemu</td>
+                                <td class="py-2.5 px-3"><span class="bg-gray-100 text-gray-700 border border-gray-300 px-1.5 py-0.5 rounded-sm font-mono text-[11px]">Tester</span></td>
+                                <td class="py-2.5 px-3 text-gray-600">Kiểm thử phần cứng thật (ThinkPad T480), Báo lỗi ISO</td>
+                                <td class="py-2.5 px-3 text-center font-mono">24</td>
+                                <td class="py-2.5 px-3.5 text-forum-muted">04/2025</td>
+                            </tr>
+                            <tr class="hover:bg-gray-50">
+                                <td class="py-2.5 px-3.5 font-semibold text-forum-text">linh_libc</td>
+                                <td class="py-2.5 px-3"><span class="bg-green-100 text-green-800 border border-green-200 px-1.5 py-0.5 rounded-sm font-mono text-[11px]">Contributor</span></td>
+                                <td class="py-2.5 px-3 text-gray-600">Thư viện chuẩn C tối giản (vlibc) &amp; Shell vsh</td>
+                                <td class="py-2.5 px-3 text-center font-mono">15</td>
+                                <td class="py-2.5 px-3.5 text-forum-muted">05/2025</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- THỐNG KÊ CHÂN DIỄN ĐÀN (BOARD STATS) -->
+        <div class="mt-6 bg-white border border-forum-border rounded-sm overflow-hidden text-xs">
+            <div class="bg-gray-100 border-b border-forum-border px-3.5 py-1.5 font-semibold text-gray-700 uppercase tracking-wider">
+                Thống kê diễn đàn VIOS
+            </div>
+            <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-forum-muted">
+                <div>
+                    Tổng số chủ đề: <strong id="stat-total-topics" class="text-forum-text font-mono">0</strong> &bull; 
+                    Tổng số bài viết: <strong id="stat-total-posts" class="text-forum-text font-mono">0</strong> &bull; 
+                    Thành viên mới nhất: <strong class="text-forum-text">linh_libc</strong>
+                </div>
+                <div class="font-mono text-[11px]">
+                    Múi giờ: UTC+7 (Việt Nam)
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-forum-border mt-8 py-4 text-xs text-forum-muted">
+        <div class="max-w-6xl mx-auto px-3 sm:px-5 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div>
+                <strong>VIOS Operating System Project</strong> — Cộng đồng phát triển và chia sẻ mã nguồn hệ điều hành x86-64.
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="#" onclick="switchTab('forum'); return false;" class="hover:underline">Diễn đàn</a>
+                <span>&middot;</span>
+                <a href="#" onclick="switchTab('downloads'); return false;" class="hover:underline">Kho tải về</a>
+                <span>&middot;</span>
+                <a href="#" onclick="switchTab('wiki'); return false;" class="hover:underline">Tài liệu</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL TẠO CHỦ ĐỀ MỚI -->
+    <div id="new-topic-modal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-3">
+        <div class="bg-white border border-forum-border rounded-sm max-w-xl w-full shadow-lg overflow-hidden">
+            <div class="bg-forum-header text-white px-4 py-2.5 flex items-center justify-between">
+                <h3 class="font-bold text-sm">Đăng chủ đề thảo luận mới</h3>
+                <button onclick="closeNewTopicModal()" class="text-gray-300 hover:text-white text-base leading-none">&times;</button>
+            </div>
+            <form onsubmit="submitNewTopic(event)" class="p-4 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Chuyên mục *</label>
+                        <select id="new-topic-category" required class="w-full px-2.5 py-1.5 text-xs border border-forum-border rounded-sm bg-white focus:outline-none focus:border-forum-accent">
+                            <!-- Render options bằng JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Tên người đăng *</label>
+                        <input type="text" id="new-topic-author" required value="Thành viên VIOS"
+                            class="w-full px-2.5 py-1.5 text-xs border border-forum-border rounded-sm focus:outline-none focus:border-forum-accent">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Nhãn (Tag)</label>
+                        <select id="new-topic-tag" class="w-full px-2.5 py-1.5 text-xs border border-forum-border rounded-sm bg-white">
+                            <option value="Thảo luận">Thảo luận</option>
+                            <option value="Hỏi đáp">Hỏi đáp</option>
+                            <option value="Báo lỗi">Báo lỗi</option>
+                            <option value="Phát hành">Phát hành</option>
+                            <option value="Hướng dẫn">Hướng dẫn</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Tiêu đề chủ đề *</label>
+                        <input type="text" id="new-topic-title" required placeholder="vd: Lỗi Triple Fault khi bật phân trang trên máy thật"
+                            class="w-full px-2.5 py-1.5 text-xs border border-forum-border rounded-sm focus:outline-none focus:border-forum-accent">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Nội dung chi tiết *</label>
+                    <textarea id="new-topic-content" rows="5" required placeholder="Mô tả chi tiết vấn đề, thông số QEMU hoặc đoạn mã nguồn liên quan..."
+                        class="w-full px-2.5 py-1.5 text-xs border border-forum-border rounded-sm focus:outline-none focus:border-forum-accent"></textarea>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-forum-border">
+                    <button type="button" onclick="closeNewTopicModal()" class="px-3 py-1.5 text-xs border border-forum-border bg-gray-50 hover:bg-gray-100 rounded-sm">
+                        Hủy bỏ
+                    </button>
+                    <button type="submit" class="px-4 py-1.5 text-xs bg-forum-accent hover:bg-forum-accentHover text-white font-medium rounded-sm">
+                        Đăng bài viết
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT XỬ LÝ DỮ LIỆU DIỄN ĐÀN & KHO TẢI -->
+    <script>
+        // ==========================================
+        // 1. DỮ LIỆU MẪU BAN ĐẦU (CATEGORIES & TOPICS)
+        // ==========================================
+        const CATEGORIES = [
+            {
+                id: 'announcements',
+                name: 'Thông báo & Phát hành',
+                desc: 'Thông tin cập nhật các bản build ISO/IMG chính thức, lộ trình phát triển và changelog của VIOS.'
+            },
+            {
+                id: 'kernel',
+                name: 'Thảo luận Kernel & Bootloader',
+                desc: 'Kiến trúc x86-64, Limine/GRUB, quản lý bộ nhớ vật lý/ảo (PMM/VMM), ngắt (IDT/APIC) và hệ thống tệp.'
+            },
+            {
+                id: 'shell-ui',
+                name: 'Giao diện & Shell (vsh)',
+                desc: 'Phát triển trình thông dịch lệnh vsh, framebuffer console, font chữ bitmap và driver bàn phím.'
+            },
+            {
+                id: 'hardware',
+                name: 'Phần cứng & Giả lập',
+                desc: 'Kinh nghiệm chạy VIOS trên QEMU, VirtualBox, Bochs, VMware và cài đặt lên máy tính thật.'
+            },
+            {
+                id: 'support',
+                name: 'Hỏi đáp & Báo lỗi',
+                desc: 'Hỗ trợ biên dịch mã nguồn, debug lỗi Page Fault, Triple Fault và báo cáo sự cố.'
+            }
+        ];
+
+        const DEFAULT_TOPICS = [
+            {
+                id: 101,
+                categoryId: 'announcements',
+                tag: 'Phát hành',
+                title: '[Chính thức] Phát hành VIOS v0.2.1-beta — Hỗ trợ FAT32 cơ bản & ổn định ACPI',
+                author: 'admin_vios',
+                role: 'Core Dev',
+                createdAt: '06/12/2026 14:20',
+                pinned: true,
+                content: `Chào mọi người,\n\nBản dựng VIOS v0.2.1-beta đã sẵn sàng tại mục Tải về (Releases). Những thay đổi chính trong phiên bản này:\n\n1. Sửa lỗi tràn ngăn xếp (stack overflow) khi khởi tạo bảng ngắt APIC trên các dòng CPU Intel đời mới.\n2. Bổ sung trình điều khiển đọc phân vùng FAT32 cơ bản qua giao tiếp ATA PIO.\n3. Cải thiện tốc độ vẽ chữ trên Framebuffer độ phân giải 1024x768.\n\nMọi người có thể tải file ISO ở tab "Tải về" và phản hồi lỗi ngay tại chủ đề này.`,
+                replies: [
+                    {
+                        author: 'nam_qemu',
+                        env: 'ThinkPad T480 (UEFI Boot)',
+                        createdAt: '06/12/2026 16:05',
+                        content: 'Đã test ghi ra USB bằng Ventoy và boot thành công trên ThinkPad T480! Lệnh lspci nhận đủ thiết bị, bàn phím gõ mượt.'
+                    },
+                    {
+                        author: 'minh_kernel',
+                        env: 'QEMU 9.0 / Arch Linux',
+                        createdAt: '07/12/2026 09:12',
+                        content: 'Cảm ơn bác nam_qemu đã test trên máy thật. Bản tới mình sẽ bổ sung thêm driver AHCI để đọc ổ SSD SATA nhanh hơn.'
+                    }
+                ]
+            },
+            {
+                id: 102,
+                categoryId: 'kernel',
+                tag: 'Thảo luận',
+                title: 'Tối ưu bộ cấp phát trang nhớ vật lý (Bitmap PMM) cho dung lượng RAM > 4GB',
+                author: 'minh_kernel',
+                role: 'Maintainer',
+                createdAt: '05/12/2026 20:45',
+                pinned: false,
+                content: `Hiện tại hàm pmm_alloc_page() đang duyệt tuyến tính từ đầu bitmap mỗi lần cấp phát trang mới, khi hệ thống cấp phát nhiều bộ nhớ cho VFS thì tốc độ giảm rõ rệt.\n\nMình đề xuất lưu thêm biến con trỏ last_free_index để bỏ qua các vùng đã cấp phát trước đó. Anh em thấy hướng này ổn không hay nên chuyển sang Buddy Allocator luôn?`,
+                replies: [
+                    {
+                        author: 'tuan_asm',
+                        env: 'VIOS Kernel Dev',
+                        createdAt: '06/12/2026 08:30',
+                        content: 'Dùng last_free_index trước cho gọn và ít bug bác ơi, kết hợp quét theo từng khối uint64_t bằng lệnh __builtin_ctzll sẽ nhanh hơn duyệt từng bit rất nhiều.'
+                    }
+                ]
+            },
+            {
+                id: 103,
+                categoryId: 'shell-ui',
+                tag: 'Hướng dẫn',
+                title: 'Cách thêm lệnh mới vào trình thông dịch vsh và biên dịch lại initrd',
+                author: 'linh_libc',
+                role: 'Contributor',
+                createdAt: '04/12/2026 11:15',
+                pinned: false,
+                content: `Để viết một tiện ích nhỏ chạy trên VIOS:\n1. Tạo tệp nguồn trong thư mục userland/bin/\n2. Liên kết tĩnh với thư viện vlibc.a\n3. Chạy script ./scripts/build_initrd.sh để đóng gói lại tệp ramdisk.tar trước khi tạo ISO.`,
+                replies: []
+            },
+            {
+                id: 104,
+                categoryId: 'hardware',
+                tag: 'Báo lỗi',
+                title: 'VirtualBox bị treo ở màn hình "Booting VIOS kernel..." khi tắt chế độ EFI',
+                author: 'nam_qemu',
+                role: 'Tester',
+                createdAt: '03/12/2026 19:00',
+                pinned: false,
+                content: `Khi mình chạy file ISO trên VirtualBox 7.0 ở chế độ Legacy BIOS mặc định thì bị đứng ở dòng thông báo của bootloader. Bật "Enable EFI" trong Settings -> System thì vào bình thường.`,
+                replies: [
+                    {
+                        author: 'admin_vios',
+                        env: 'Core Dev',
+                        createdAt: '03/12/2026 21:10',
+                        content: 'Xác nhận lỗi này do cấu hình bản dựng hiện tại đang ưu tiên phân vùng EFI. Mình đã ghi nhận để sửa lại bảng phân vùng hybrid ISO trong bản v0.2.2.'
+                    }
+                ]
+            },
+            {
+                id: 105,
+                categoryId: 'support',
+                tag: 'Hỏi đáp',
+                title: 'Lỗi thiếu x86_64-elf-gcc khi tự biên dịch mã nguồn trên Ubuntu 24.04',
+                author: 'hoang_newbie',
+                role: 'Thành viên',
+                createdAt: '02/12/2026 15:40',
+                pinned: false,
+                content: `Mình clone repo về chạy make thì báo không tìm thấy trình biên dịch chéo x86_64-elf-gcc. Mọi người dùng toolchain tự build hay cài gói có sẵn vậy ạ?`,
+                replies: [
+                    {
+                        author: 'linh_libc',
+                        env: 'Contributor',
+                        createdAt: '02/12/2026 16:20',
+                        content: 'Bạn có thể dùng trực tiếp gcc mặc định của Ubuntu kèm cờ -ffreestanding -mcmodel=kernel -mno-red-zone, sửa biến CC=gcc trong Makefile là biên dịch được ngay.'
+                    }
+                ]
+            }
+        ];
+
+        // Dữ liệu mặc định cho trang Tải về (Releases)
+        const DEFAULT_RELEASES = [
+            {
+                id: 'rel-1',
+                version: 'VIOS v0.2.1-beta',
+                date: '06/12/2026',
+                arch: 'x86_64 (UEFI / ISO)',
+                size: '16.8 MB',
+                sha256: '8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4',
+                notes: 'Bản ổn định mới nhất: Hỗ trợ đọc phân vùng FAT32, sửa lỗi APIC trên CPU Intel đời mới, tối ưu Framebuffer.',
+                url: '' // Để trống sẵn để chủ sở hữu dán link vào, hoặc hiển thị trạng thái chờ nhập link
+            },
+            {
+                id: 'rel-2',
+                version: 'VIOS v0.2.0-alpha',
+                date: '18/11/2026',
+                arch: 'x86_64 (ISO)',
+                size: '14.2 MB',
+                sha256: '2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae',
+                notes: 'Thêm trình thông dịch dòng lệnh vsh, hỗ trợ đa nhiệm cơ bản (Round-robin scheduler) và bộ nhớ ảo VMM.',
+                url: ''
+            },
+            {
+                id: 'rel-3',
+                version: 'VIOS v0.1.0-init',
+                date: '02/10/2026',
+                arch: 'x86_64 (ISO)',
+                size: '9.5 MB',
+                sha256: '4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a',
+                notes: 'Bản dựng khởi đầu: Khởi động qua Limine, quản lý ngắt IDT, trình điều khiển bàn phím PS/2 và xuất chữ màn hình.',
+                url: ''
+            }
+        ];
+
+        // ==========================================
+        // 2. QUẢN LÝ TRẠNG THÁI & LOCALSTORAGE
+        // ==========================================
+        let topics = JSON.parse(localStorage.getItem('vios_forum_topics')) || DEFAULT_TOPICS;
+        let releases = JSON.parse(localStorage.getItem('vios_forum_releases')) || DEFAULT_RELEASES;
+        let currentTab = 'forum';
+        let currentCategoryId = null;
+        let currentThreadId = null;
+
+        function saveTopics() {
+            localStorage.setItem('vios_forum_topics', JSON.stringify(topics));
+        }
+
+        function saveReleases() {
+            localStorage.setItem('vios_forum_releases', JSON.stringify(releases));
+            if (releases.length > 0) {
+                const latestName = releases[0].version.replace('VIOS ', '');
+                document.getElementById('latest-build-badge').textContent = `Bản mới nhất: ${latestName}`;
+                document.getElementById('top-current-ver').textContent = latestName;
+            }
+        }
+
+        // Thông báo nhẹ góc màn hình
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-green-800 border-green-900' : 
+                            type === 'warn' ? 'bg-amber-800 border-amber-900' : 'bg-gray-900 border-gray-800';
+            toast.className = `${bgClass} text-white text-xs px-3.5 py-2.5 rounded-sm border shadow-md pointer-events-auto transition-opacity duration-300`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ==========================================
+        // 3. CHUYỂN TAB & ĐIỀU HƯỚNG BREADCRUMB
+        // ==========================================
+        function switchTab(tabName) {
+            currentTab = tabName;
+            ['forum', 'downloads', 'wiki', 'members'].forEach(t => {
+                const viewEl = document.getElementById(`view-${t}`);
+                const btnEl = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    viewEl.classList.remove('hidden');
+                    btnEl.classList.add('border-blue-400', 'text-white', 'bg-gray-800/60');
+                    btnEl.classList.remove('border-transparent', 'text-gray-300');
+                } else {
+                    viewEl.classList.add('hidden');
+                    btnEl.classList.remove('border-blue-400', 'text-white', 'bg-gray-800/60');
+                    btnEl.classList.add('border-transparent', 'text-gray-300');
+                }
+            });
+            updateBreadcrumb();
+        }
+
+        function updateBreadcrumb() {
+            const bc = document.getElementById('breadcrumb');
+            let html = `<a href="#" onclick="switchTab('forum'); resetCategoryView(); return false;" class="text-forum-accent hover:underline">Trang chủ VIOS</a>`;
+            
+            if (currentTab === 'forum') {
+                if (currentThreadId) {
+                    const topic = topics.find(t => t.id === currentThreadId);
+                    const cat = CATEGORIES.find(c => c.id === topic?.categoryId);
+                    html += ` <span>/</span> <a href="#" onclick="openCategory('${cat.id}'); return false;" class="text-forum-accent hover:underline">${cat.name}</a>`;
+                    html += ` <span>/</span> <span class="text-forum-text truncate max-w-xs sm:max-w-md">${escapeHtml(topic.title)}</span>`;
+                } else if (currentCategoryId) {
+                    const cat = CATEGORIES.find(c => c.id === currentCategoryId);
+                    html += ` <span>/</span> <span class="text-forum-text">${cat.name}</span>`;
+                } else {
+                    html += ` <span>/</span> <span class="text-forum-text">Danh sách chuyên mục</span>`;
+                }
+            } else if (currentTab === 'downloads') {
+                html += ` <span>/</span> <span class="text-forum-text">Kho tải về (Releases &amp; ISO)</span>`;
+            } else if (currentTab === 'wiki') {
+                html += ` <span>/</span> <span class="text-forum-text">Tài liệu kỹ thuật / Wiki</span>`;
+            } else if (currentTab === 'members') {
+                html += ` <span>/</span> <span class="text-forum-text">Danh sách thành viên</span>`;
+            }
+            bc.innerHTML = html;
+        }
+
+        // ==========================================
+        // 4. RENDER DIỄN ĐÀN (CATEGORIES & THREADS)
+        // ==========================================
+        function renderForumOverview() {
+            const tbody = document.getElementById('categories-tbody');
+            tbody.innerHTML = '';
+
+            let totalTopicsCount = topics.length;
+            let totalPostsCount = 0;
+
+            CATEGORIES.forEach((cat, idx) => {
+                const catTopics = topics.filter(t => t.categoryId === cat.id);
+                const postsInCat = catTopics.reduce((sum, t) => sum + 1 + t.replies.length, 0);
+                totalPostsCount += postsInCat;
+
+                const latestTopic = catTopics[0];
+                let latestHtml = `<span class="text-xs text-forum-muted italic">Chưa có bài viết</span>`;
+                if (latestTopic) {
+                    const lastReply = latestTopic.replies[latestTopic.replies.length - 1];
+                    const lastAuthor = lastReply ? lastReply.author : latestTopic.author;
+                    const lastTime = lastReply ? lastReply.createdAt : latestTopic.createdAt;
+                    latestHtml = `
+                        <div class="text-xs">
+                            <a href="#" onclick="openThread(${latestTopic.id}); return false;" class="font-medium text-forum-accent hover:underline line-clamp-1">
+                                ${escapeHtml(latestTopic.title)}
+                            </a>
+                            <div class="text-[11px] text-forum-muted mt-0.5">
+                                bởi <span class="text-forum-text font-medium">${escapeHtml(lastAuthor)}</span> &bull; ${lastTime}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = idx % 2 === 1 ? 'bg-forum-rowAlt hover:bg-blue-50/40' : 'hover:bg-blue-50/40';
+                tr.innerHTML = `
+                    <td class="py-3 px-3.5">
+                        <div class="flex items-start gap-2.5">
+                            <div class="mt-0.5 w-6 h-6 rounded-sm bg-gray-100 border border-gray-300 flex items-center justify-center font-mono text-xs font-bold text-gray-600 shrink-0">
+                                #
+                            </div>
+                            <div>
+                                <a href="#" onclick="openCategory('${cat.id}'); return false;" class="font-bold text-sm text-forum-accent hover:underline">
+                                    ${cat.name}
+                                </a>
+                                <p class="text-xs text-forum-muted mt-0.5">${cat.desc}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3 px-3 text-center font-mono text-xs text-forum-text hidden sm:table-cell">${catTopics.length}</td>
+                    <td class="py-3 px-3 text-center font-mono text-xs text-forum-text hidden sm:table-cell">${postsInCat}</td>
+                    <td class="py-3 px-3.5">${latestHtml}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Cập nhật thống kê
+            document.getElementById('stat-total-topics').textContent = totalTopicsCount;
+            document.getElementById('stat-total-posts').textContent = totalPostsCount;
+
+            // Render danh sách chủ đề gần đây
+            const recentList = document.getElementById('recent-topics-list');
+            recentList.innerHTML = '';
+            topics.slice(0, 6).forEach(topic => {
+                const cat = CATEGORIES.find(c => c.id === topic.categoryId);
+                const div = document.createElement('div');
+                div.className = 'px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-gray-50';
+                div.innerHTML = `
+                    <div class="flex items-start sm:items-center gap-2 min-w-0">
+                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded-sm border ${getTagStyle(topic.tag)} shrink-0">
+                            ${escapeHtml(topic.tag)}
+                        </span>
+                        <a href="#" onclick="openThread(${topic.id}); return false;" class="text-xs sm:text-sm font-medium text-forum-text hover:text-forum-accent hover:underline truncate">
+                            ${escapeHtml(topic.title)}
+                        </a>
+                    </div>
+                    <div class="flex items-center gap-3 text-[11px] text-forum-muted shrink-0">
+                        <span class="bg-gray-100 border border-gray-200 px-1.5 py-0.5 rounded-sm">${cat ? cat.name : ''}</span>
+                        <span>${topic.replies.length} trả lời</span>
+                        <span>bởi <strong>${escapeHtml(topic.author)}</strong></span>
+                    </div>
+                `;
+                recentList.appendChild(div);
+            });
+        }
+
+        function resetCategoryView() {
+            currentCategoryId = null;
+            currentThreadId = null;
+            document.getElementById('forum-categories-view').classList.remove('hidden');
+            document.getElementById('forum-topic-list-view').classList.add('hidden');
+            document.getElementById('forum-thread-view').classList.add('hidden');
+            renderForumOverview();
+            updateBreadcrumb();
+        }
+
+        function openCategory(catId) {
+            currentCategoryId = catId;
+            currentThreadId = null;
+            const cat = CATEGORIES.find(c => c.id === catId);
+            if (!cat) return;
+
+            document.getElementById('forum-categories-view').classList.add('hidden');
+            document.getElementById('forum-thread-view').classList.add('hidden');
+            document.getElementById('forum-topic-list-view').classList.remove('hidden');
+
+            document.getElementById('cat-view-title').textContent = cat.name;
+            document.getElementById('cat-view-desc').textContent = cat.desc;
+
+            const tbody = document.getElementById('category-topics-tbody');
+            tbody.innerHTML = '';
+            const catTopics = topics.filter(t => t.categoryId === catId);
+
+            if (catTopics.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-xs text-forum-muted">Chưa có chủ đề nào trong chuyên mục này. Hãy nhấn "Tạo chủ đề mới" để bắt đầu thảo luận.</td></tr>`;
+            } else {
+                catTopics.forEach((topic, idx) => {
+                    const tr = document.createElement('tr');
+                    tr.className = idx % 2 === 1 ? 'bg-forum-rowAlt hover:bg-blue-50/40' : 'hover:bg-blue-50/40';
+                    tr.innerHTML = `
+                        <td class="py-2.5 px-3.5">
+                            <div class="flex items-center gap-2">
+                                ${topic.pinned ? '<span class="text-[10px] font-mono uppercase bg-amber-100 text-amber-800 border border-amber-300 px-1 rounded-sm">Ghim</span>' : ''}
+                                <span class="text-[11px] font-mono px-1.5 py-0.5 rounded-sm border ${getTagStyle(topic.tag)}">${escapeHtml(topic.tag)}</span>
+                                <a href="#" onclick="openThread(${topic.id}); return false;" class="font-semibold text-xs sm:text-sm text-forum-accent hover:underline">
+                                    ${escapeHtml(topic.title)}
+                                </a>
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-3 text-center font-mono text-xs hidden sm:table-cell">${topic.replies.length}</td>
+                        <td class="py-2.5 px-3.5 text-xs text-forum-muted hidden md:table-cell">
+                            <div class="text-forum-text font-medium">${escapeHtml(topic.author)}</div>
+                            <div class="text-[11px]">${topic.createdAt}</div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+            updateBreadcrumb();
+        }
+
+        function openThread(topicId) {
+            const topic = topics.find(t => t.id === topicId);
+            if (!topic) return;
+
+            currentThreadId = topicId;
+            currentCategoryId = topic.categoryId;
+
+            switchTab('forum');
+            document.getElementById('forum-categories-view').classList.add('hidden');
+            document.getElementById('forum-topic-list-view').classList.add('hidden');
+            document.getElementById('forum-thread-view').classList.remove('hidden');
+
+            document.getElementById('thread-tag').textContent = topic.tag;
+            document.getElementById('thread-title').textContent = topic.title;
+            document.getElementById('thread-meta-badge').textContent = `Chủ đề #${topic.id} • ${topic.replies.length} trả lời`;
+
+            const container = document.getElementById('thread-posts-container');
+            container.innerHTML = '';
+
+            // Bài viết gốc (#1)
+            container.appendChild(createPostElement({
+                index: 1,
+                author: topic.author,
+                badge: topic.role || 'Thành viên',
+                createdAt: topic.createdAt,
+                content: topic.content,
+                isOp: true
+            }));
+
+            // Các bình luận trả lời
+            topic.replies.forEach((rep, idx) => {
+                container.appendChild(createPostElement({
+                    index: idx + 2,
+                    author: rep.author,
+                    badge: rep.env || 'Thành viên',
+                    createdAt: rep.createdAt,
+                    content: rep.content,
+                    isOp: false
+                }));
+            });
+
+            updateBreadcrumb();
+        }
+
+        function createPostElement({ index, author, badge, createdAt, content, isOp }) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex flex-col md:flex-row';
+            wrapper.innerHTML = `
+                <div class="md:w-48 bg-gray-50 border-b md:border-b-0 md:border-r border-forum-border p-3 shrink-0">
+                    <div class="font-bold text-xs text-forum-text">${escapeHtml(author)}</div>
+                    <div class="inline-block mt-1 text-[11px] font-mono px-1.5 py-0.5 rounded-sm ${isOp ? 'bg-blue-100 text-blue-800 border border-blue-200' : 'bg-gray-200/70 text-gray-700'}">
+                        ${escapeHtml(badge)}
+                    </div>
+                    <div class="text-[11px] text-forum-muted mt-2">Đăng lúc:<br>${createdAt}</div>
+                </div>
+                <div class="flex-1 p-3.5 flex flex-col justify-between">
+                    <div class="text-xs sm:text-sm text-gray-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(content)}</div>
+                    <div class="mt-4 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-forum-muted font-mono">
+                        <span>#${index}</span>
+                        <span>VIOS Community Forum</span>
+                    </div>
+                </div>
+            `;
+            return wrapper;
+        }
+
+        function backFromThread() {
+            if (currentCategoryId) {
+                openCategory(currentCategoryId);
+            } else {
+                resetCategoryView();
+            }
+        }
+
+        function submitReply() {
+            const author = document.getElementById('reply-author').value.trim() || 'Ẩn danh';
+            const env = document.getElementById('reply-env').value.trim();
+            const content = document.getElementById('reply-content').value.trim();
+
+            if (!content) {
+                showToast('Vui lòng nhập nội dung bình luận trước khi gửi.', 'warn');
+                return;
+            }
+
+            const topic = topics.find(t => t.id === currentThreadId);
+            if (!topic) return;
+
+            topic.replies.push({
+                author,
+                env,
+                createdAt: getCurrentTimeStr(),
+                content
+            });
+
+            saveTopics();
+            document.getElementById('reply-content').value = '';
+            openThread(topic.id);
+            showToast('Đã gửi câu trả lời vào chủ đề.', 'success');
+        }
+
+        // ==========================================
+        // 5. MODAL TẠO CHỦ ĐỀ MỚI & TÌM KIẾM
+        // ==========================================
+        function openNewTopicModal(preselectCatId = null) {
+            const select = document.getElementById('new-topic-category');
+            select.innerHTML = CATEGORIES.map(c => 
+                `<option value="${c.id}" ${c.id === preselectCatId ? 'selected' : ''}>${c.name}</option>`
+            ).join('');
+            document.getElementById('new-topic-modal').classList.remove('hidden');
+        }
+
+        function closeNewTopicModal() {
+            document.getElementById('new-topic-modal').classList.add('hidden');
+        }
+
+        function submitNewTopic(e) {
+            e.preventDefault();
+            const categoryId = document.getElementById('new-topic-category').value;
+            const author = document.getElementById('new-topic-author').value.trim() || 'Thành viên';
+            const tag = document.getElementById('new-topic-tag').value;
+            const title = document.getElementById('new-topic-title').value.trim();
+            const content = document.getElementById('new-topic-content').value.trim();
+
+            if (!title || !content) return;
+
+            const newId = topics.length > 0 ? Math.max(...topics.map(t => t.id)) + 1 : 101;
+            const newTopic = {
+                id: newId,
+                categoryId,
+                tag,
+                title,
+                author,
+                role: 'Thành viên',
+                createdAt: getCurrentTimeStr(),
+                pinned: false,
+                content,
+                replies: []
+            };
+
+            topics.unshift(newTopic);
+            saveTopics();
+            closeNewTopicModal();
+            document.getElementById('new-topic-title').value = '';
+            document.getElementById('new-topic-content').value = '';
+
+            openThread(newId);
+            showToast('Đã đăng chủ đề mới thành công!', 'success');
+        }
+
+        function handleSearch(keyword) {
+            const q = keyword.trim().toLowerCase();
+            const box = document.getElementById('search-results-box');
+            const list = document.getElementById('search-results-list');
+
+            if (!q) {
+                box.classList.add('hidden');
+                return;
+            }
+
+            if (currentTab !== 'forum') {
+                switchTab('forum');
+            }
+
+            const matched = topics.filter(t => 
+                t.title.toLowerCase().includes(q) || 
+                t.content.toLowerCase().includes(q) ||
+                t.author.toLowerCase().includes(q)
+            );
+
+            box.classList.remove('hidden');
+            if (matched.length === 0) {
+                list.innerHTML = `<div class="p-3.5 text-xs text-forum-muted">Không tìm thấy bài viết nào khớp với từ khóa "<strong>${escapeHtml(keyword)}</strong>".</div>`;
+                return;
+            }
+
+            list.innerHTML = matched.map(t => `
+                <div class="p-3 hover:bg-gray-50 flex items-center justify-between gap-2">
+                    <div>
+                        <a href="#" onclick="openThread(${t.id}); clearSearch(); return false;" class="text-xs sm:text-sm font-semibold text-forum-accent hover:underline">
+                            ${escapeHtml(t.title)}
+                        </a>
+                        <div class="text-[11px] text-forum-muted mt-0.5">Đăng bởi ${escapeHtml(t.author)} &bull; ${t.createdAt}</div>
+                    </div>
+                    <span class="text-[11px] font-mono bg-gray-100 px-1.5 py-0.5 border border-gray-200 rounded-sm">${t.tag}</span>
+                </div>
+            `).join('');
+        }
+
+        function clearSearch() {
+            document.getElementById('global-search').value = '';
+            document.getElementById('search-results-box').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 6. KHO TẢI VỀ (RELEASES & Ô NHẬP LINK TẢI)
+        // ==========================================
+        function toggleLinkEditorMode() {
+            const panel = document.getElementById('download-admin-panel');
+            panel.classList.toggle('hidden');
+        }
+
+        function renderReleases() {
+            const container = document.getElementById('releases-list-container');
+            container.innerHTML = '';
+
+            releases.forEach((rel, index) => {
+                const hasLink = rel.url && rel.url.trim().length > 0;
+                const row = document.createElement('div');
+                row.className = `p-3.5 ${index === 0 ? 'bg-blue-50/30' : 'bg-white'}`;
+
+                row.innerHTML = `
+                    <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+                        <!-- Cột thông tin phiên bản -->
+                        <div class="space-y-1.5 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono font-bold text-sm text-forum-text">${escapeHtml(rel.version)}</span>
+                                ${index === 0 ? '<span class="text-[11px] font-mono bg-green-100 text-green-800 border border-green-300 px-1.5 py-0.5 rounded-sm">Mới nhất</span>' : ''}
+                                <span class="text-xs text-forum-muted font-mono">&bull; ${escapeHtml(rel.arch || 'x86_64')}</span>
+                                <span class="text-xs text-forum-muted">&bull; Ngày: ${escapeHtml(rel.date)}</span>
+                                ${rel.size ? `<span class="text-xs font-mono bg-gray-100 border border-gray-200 px-1.5 py-0.5 rounded-sm">${escapeHtml(rel.size)}</span>` : ''}
+                            </div>
+                            <p class="text-xs text-gray-700">${escapeHtml(rel.notes || 'Không có ghi chú.')}</p>
+                            ${rel.sha256 ? `
+                                <div class="text-[11px] font-mono text-forum-muted break-all">
+                                    <span class="font-semibold text-gray-600">SHA256:</span> ${escapeHtml(rel.sha256)}
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <!-- Cột ô nhập/sửa link tải trực tiếp & Nút tải xuống -->
+                        <div class="w-full lg:w-[440px] bg-gray-50 border border-forum-border rounded-sm p-2.5 space-y-2 shrink-0">
+                            <div class="flex items-center justify-between">
+                                <label class="text-[11px] font-semibold text-gray-700">Link tải trực tiếp (Dán URL vào đây):</label>
+                                <button onclick="deleteRelease('${rel.id}')" class="text-[11px] text-red-600 hover:underline">Xóa bản này</button>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <input type="url" id="input-url-${rel.id}" value="${escapeHtml(rel.url || '')}" 
+                                    placeholder="https://drive.google.com/... hoặc link ISO"
+                                    class="flex-1 px-2 py-1 text-xs font-mono bg-white border border-gray-300 rounded-sm focus:outline-none focus:border-forum-accent">
+                                <button onclick="updateInlineReleaseUrl('${rel.id}')" 
+                                    class="px-2.5 py-1 text-xs font-medium bg-gray-800 hover:bg-gray-900 text-white rounded-sm whitespace-nowrap cursor-pointer">
+                                    Lưu link
+                                </button>
+                            </div>
+                            <div class="pt-1 flex items-center justify-between gap-2">
+                                ${hasLink ? `
+                                    <a href="${escapeHtml(rel.url)}" target="_blank" rel="noopener noreferrer"
+                                        class="flex-1 text-center bg-forum-accent hover:bg-forum-accentHover text-white text-xs font-semibold py-1.5 px-3 rounded-sm transition-colors">
+                                        ⬇ Tải xuống ${escapeHtml(rel.version)}
+                                    </a>
+                                ` : `
+                                    <button onclick="focusUrlInput('${rel.id}')" 
+                                        class="flex-1 text-center bg-gray-200 text-gray-600 text-xs font-medium py-1.5 px-3 rounded-sm border border-gray-300 cursor-pointer hover:bg-gray-300/70">
+                                        Chưa gắn link tải (Nhấn để nhập URL phía trên)
+                                    </button>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function updateInlineReleaseUrl(relId) {
+            const input = document.getElementById(`input-url-${relId}`);
+            if (!input) return;
+            const newUrl = input.value.trim();
+
+            const rel = releases.find(r => r.id === relId);
+            if (!rel) return;
+
+            rel.url = newUrl;
+            saveReleases();
+            renderReleases();
+            showToast(newUrl ? `Đã cập nhật link tải cho ${rel.version}!` : `Đã xóa link tải của ${rel.version}.`, 'success');
+        }
+
+        function focusUrlInput(relId) {
+            const input = document.getElementById(`input-url-${relId}`);
+            if (input) {
+                input.focus();
+                showToast('Hãy dán đường dẫn tải file ISO/IMG vào ô nhập này rồi nhấn "Lưu link".');
+            }
+        }
+
+        function addOrUpdateRelease(e) {
+            e.preventDefault();
+            const version = document.getElementById('rel-version').value.trim();
+            const url = document.getElementById('rel-url').value.trim();
+            const size = document.getElementById('rel-size').value.trim();
+            const sha256 = document.getElementById('rel-sha').value.trim();
+            const notes = document.getElementById('rel-notes').value.trim();
+
+            if (!version || !url) return;
+
+            // Kiểm tra xem tên phiên bản đã tồn tại chưa, nếu có thì cập nhật luôn
+            const existing = releases.find(r => r.version.toLowerCase() === version.toLowerCase());
+            if (existing) {
+                existing.url = url;
+                if (size) existing.size = size;
+                if (sha256) existing.sha256 = sha256;
+                if (notes) existing.notes = notes;
+                existing.date = getCurrentDateOnly();
+                showToast(`Đã cập nhật thông tin & link tải cho ${version}!`, 'success');
+            } else {
+                releases.unshift({
+                    id: 'rel-' + Date.now(),
+                    version,
+                    date: getCurrentDateOnly(),
+                    arch: 'x86_64 (ISO)',
+                    size: size || 'ISO Image',
+                    sha256,
+                    notes: notes || 'Bản dựng mới của hệ điều hành VIOS.',
+                    url
+                });
+                showToast(`Đã thêm bản phát hành ${version} vào danh sách tải về!`, 'success');
+            }
+
+            saveReleases();
+            renderReleases();
+            e.target.reset();
+        }
+
+        function deleteRelease(relId) {
+            if (releases.length <= 1) {
+                showToast('Cần giữ lại ít nhất 1 mục trong danh sách tải về.', 'warn');
+                return;
+            }
+            releases = releases.filter(r => r.id !== relId);
+            saveReleases();
+            renderReleases();
+            showToast('Đã xóa bản phát hành khỏi danh sách.');
+        }
+
+        function resetDefaultReleases() {
+            releases = JSON.parse(JSON.stringify(DEFAULT_RELEASES));
+            saveReleases();
+            renderReleases();
+            showToast('Đã khôi phục danh sách phiên bản mẫu.');
+        }
+
+        // ==========================================
+        // 7. TIỆN ÍCH PHỤ TRỢ
+        // ==========================================
+        function getTagStyle(tag) {
+            switch (tag) {
+                case 'Phát hành': return 'bg-green-50 text-green-700 border-green-300';
+                case 'Báo lỗi': return 'bg-red-50 text-red-700 border-red-300';
+                case 'Hướng dẫn': return 'bg-purple-50 text-purple-700 border-purple-300';
+                case 'Hỏi đáp': return 'bg-amber-50 text-amber-800 border-amber-300';
+                default: return 'bg-blue-50 text-blue-700 border-blue-200';
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function getCurrentTimeStr() {
+            const now = new Date();
+            const d = String(now.getDate()).padStart(2, '0');
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const y = now.getFullYear();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            return `${d}/${m}/${y} ${hh}:${mm}`;
+        }
+
+        function getCurrentDateOnly() {
+            const now = new Date();
+            const d = String(now.getDate()).padStart(2, '0');
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const y = now.getFullYear();
+            return `${d}/${m}/${y}`;
+        }
+
+        // Khởi tạo giao diện khi tải trang
+        window.addEventListener('DOMContentLoaded', () => {
+            renderForumOverview();
+            renderReleases();
+            saveReleases();
+        });
+    </script>
+</body>
+</html>
